@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brush the Cats 🐾</title>
+<meta name="description" content="A tiny daily tracker for brushing Cookie and Truffle — one brush a day, with a phone reminder.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#fbf4e6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cat Brush">
+<style>
+:root{
+  --bg:#fbf4e6;
+  --ink:#2a2119;
+  --muted:#7d6c5b;
+  --faint:#a89884;
+  --line:#ecdfc9;
+  --card:#fffdf8;
+  --cookie:#f5a35c;
+  --cookie-dot:#e8822e;
+  --cookie-soft:#ffe8cc;
+  --truffle:#a87451;
+  --truffle-dot:#8f5a38;
+  --truffle-soft:#ecdcce;
+  --green:#1f8a4f;
+  --green-soft:#dff3e6;
+  --press:#cbbba3;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--bg);
+  background-image:radial-gradient(#efe2cc 1.1px, transparent 1.1px);
+  background-size:18px 18px;
+  color:var(--ink);
+  font-family:-apple-system,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding:22px 14px calc(40px + env(safe-area-inset-bottom));
+}
+.app{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}
+h1{margin:0;font-size:27px;line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.sub{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--muted)}
+.streak-chip{
+  flex:0 0 auto;white-space:nowrap;font-size:14.5px;font-weight:800;
+  background:#fff;border:2px solid var(--ink);border-radius:999px;
+  padding:8px 12px;box-shadow:3px 3px 0 var(--ink);
+}
+.streak-chip.dim{border-color:#a89884;color:#6b5d4c;box-shadow:3px 3px 0 var(--press)}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--card);border:2px solid var(--ink);border-radius:22px;
+  box-shadow:4px 4px 0 var(--ink);padding:16px;
+}
+
+/* ---------- today ---------- */
+.today-card{display:flex;align-items:center;gap:14px}
+.today-txt{flex:1;min-width:0}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.today-state{font-size:21px;font-weight:800;letter-spacing:-.01em;margin-top:5px;line-height:1.15}
+.today-sub{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px;line-height:1.35}
+.ring-wrap{position:relative;width:78px;height:78px;flex:0 0 78px}
+.ring{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring .bg{fill:none;stroke:#f1e5d2;stroke-width:7}
+.ring .fg{fill:none;stroke:var(--cookie-dot);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .4s ease,stroke .3s ease}
+.ring-wrap.full .fg{stroke:var(--green)}
+.ring-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800}
+
+/* ---------- cat cards ---------- */
+.cards{display:flex;flex-direction:column;gap:14px}
+.cat{padding:14px}
+.cat[data-cat="cookie"]{--cat-accent:var(--cookie);--cat-dot:var(--cookie-dot);--cat-soft:var(--cookie-soft)}
+.cat[data-cat="truffle"]{--cat-accent:var(--truffle);--cat-dot:var(--truffle-dot);--cat-soft:var(--truffle-soft)}
+.cat-top{display:flex;align-items:center;gap:12px}
+.cat-avatar{flex:0 0 62px;width:62px;height:62px}
+.cat-avatar svg{display:block;width:100%;height:100%}
+.cat-id{flex:1;min-width:0}
+.cat-name{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.cat-meta{margin:3px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
+.cat-status{margin:3px 0 0;font-size:12.5px;font-weight:700;color:var(--muted)}
+.cat.done .cat-status{color:var(--green)}
+.brush{
+  flex:0 0 auto;font:inherit;font-size:14.5px;font-weight:800;
+  min-width:104px;min-height:46px;padding:11px 14px;white-space:nowrap;
+  border:2px solid var(--ink);border-radius:15px;
+  background:var(--cat-accent);color:var(--ink);
+  box-shadow:3px 3px 0 var(--ink);cursor:pointer;
+  transition:transform .05s ease,box-shadow .05s ease,background .15s ease,color .15s ease;
+}
+.brush:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.cat.done .brush{background:var(--green);color:#fff}
+.cat-foot{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.dots{display:flex;justify-content:space-between;gap:2px;margin-top:8px}
+.dw{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.dot{
+  width:16px;height:16px;border-radius:50%;
+  background:#f5ecdc;border:1.5px solid #e0d0b7;display:block;
+}
+.dot.on{background:var(--cat-dot);border-color:var(--ink)}
+.dot.is-today{outline:2px solid var(--ink);outline-offset:2px}
+.dow{font-size:9px;font-weight:800;color:#b6a692;text-transform:uppercase;line-height:1}
+.dw.today .dow{color:var(--ink)}
+
+/* ---------- daily reminder ---------- */
+.notif{padding:16px}
+.notif-head{display:flex;align-items:flex-start;gap:11px}
+.bell{
+  flex:0 0 38px;width:38px;height:38px;border-radius:12px;
+  background:#fff3df;border:2px solid var(--ink);
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.notif-txt{flex:1;min-width:0}
+.notif-title{display:block;font-size:15.5px;font-weight:800;line-height:1.2}
+.notif-sub{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.notif-ctl{display:flex;align-items:center;gap:8px;margin-top:12px}
+input[type="time"]{
+  flex:0 0 auto;font:inherit;font-size:16px;font-weight:800;
+  padding:10px 9px;min-height:46px;border:2px solid var(--ink);border-radius:14px;
+  background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--press);
+  color-scheme:light;
+}
+.btn-main{
+  flex:1 1 auto;font:inherit;font-size:15px;font-weight:800;
+  min-height:46px;padding:11px 16px;white-space:nowrap;
+  border:2px solid var(--ink);border-radius:14px;
+  background:var(--ink);color:#fff;box-shadow:3px 3px 0 var(--press);cursor:pointer;
+  transition:transform .05s ease,box-shadow .05s ease;
+}
+.btn-main:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--press)}
+.btn-main:disabled{cursor:default;opacity:1}
+.notif.on .btn-main:disabled{background:var(--green);color:#fff}
+.notif-code{margin-top:12px}
+.copy-btn{
+  width:100%;font:inherit;font-size:13.5px;font-weight:800;
+  min-height:44px;padding:11px 13px;border:2px solid var(--ink);border-radius:14px;
+  background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;
+}
+.copy-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.notif-hint{display:block;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.45}
+details.tip{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+details.tip summary{font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+details.tip p{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5}
+
+/* ---------- footer / toast / selftest ---------- */
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px;font-size:11.5px;font-weight:600;color:var(--faint)}
+.foot button{font:inherit;font-weight:700;color:var(--muted);background:none;border:none;padding:4px 2px;text-decoration:underline;cursor:pointer}
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+  transform:translate(-50%,14px);max-width:calc(100vw - 40px);
+  background:var(--ink);color:#fff;font-size:13px;font-weight:700;
+  padding:10px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(42,33,25,.28);
+  opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;
+  z-index:50;text-align:center;line-height:1.3;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#selftest{
+  margin:0;padding:10px;border-radius:10px;background:#111;color:#9f9;
+  font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;
+}
+#selftest.fail{color:#f88}
+@media (min-width:440px){
+  .cards{flex-direction:row}
+  .cat{flex:1 1 0}
+  .cat .cat-top{flex-wrap:wrap}
+  .cat .cat-status{flex-basis:100%}
+  .brush{width:100%;margin-top:10px}
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div>
+      <h1>Brush the Cats 🐾</h1>
+      <p class="sub">Cookie &amp; Truffle · once a day</p>
+    </div>
+    <div class="streak-chip dim" id="streakChip">🔥 Start a streak</div>
+  </header>
+
+  <section class="card today-card" aria-labelledby="todayDate">
+    <div class="today-txt">
+      <div class="eyebrow" id="todayDate">Today</div>
+      <div class="today-state" id="todayState">0 of 2 brushed</div>
+      <div class="today-sub" id="todaySub">Neither cat has been brushed yet today.</div>
+    </div>
+    <div class="ring-wrap" id="ringWrap" aria-hidden="true">
+      <svg class="ring" viewBox="0 0 80 80">
+        <circle class="bg" cx="40" cy="40" r="32"></circle>
+        <circle class="fg" id="ringFg" cx="40" cy="40" r="32" stroke-dasharray="201.06" stroke-dashoffset="201.06"></circle>
+      </svg>
+      <span class="ring-txt" id="ringTxt">0/2</span>
+    </div>
+  </section>
+
+  <section class="cards" id="catCards"></section>
+
+  <section class="card notif" id="notifCard" hidden>
+    <div class="notif-head">
+      <div class="bell" aria-hidden="true">🔔</div>
+      <div class="notif-txt">
+        <b class="notif-title" id="notifTitle">Daily reminder</b>
+        <span class="notif-sub" id="notifSub">One nudge a day on this phone. Tap Turn on, then allow notifications.</span>
+      </div>
+    </div>
+    <div class="notif-ctl">
+      <input type="time" id="notifTime" value="20:00" aria-label="Reminder time" step="60">
+      <button class="btn-main" id="notifBtn" type="button">Turn on</button>
+    </div>
+    <div class="notif-code" id="notifCodeWrap" hidden>
+      <button class="copy-btn" id="notifCopy" type="button">Copy reminder code</button>
+      <span class="notif-hint">Paste the code to Jarvis on Telegram once. Then this phone gets the nudge at that time every day, even when the page is closed.</span>
+    </div>
+    <details class="tip">
+      <summary>Using a Xiaomi phone?</summary>
+      <p>For reminders to always land: open Chrome → Settings → Apps → Chrome → Battery saver → <b>No restrictions</b>, and allow <b>Autostart</b> for Chrome. HyperOS otherwise holds the nudge back until you next open the browser. Adding this page to the home screen helps too.</p>
+    </details>
+  </section>
+
+  <footer class="foot">
+    <span>Saved on this phone only.</span>
+    <button id="clearBtn" type="button">Clear history</button>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <pre id="selftest" hidden></pre>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- config & small helpers ---------- */
+  var STORAGE = 'catBrush.v1';
+  var TIME_KEY = 'catBrush.remindTime';
+  var VAPID_PUBLIC = 'BAiOuhz6FzumS3_lAbWe7q74k68v-50n-92b29OsLxqmOovTWrZHVAgHtYDe_6eF4hj2Ey8fMTLbT9o1rcTZgJw';
+  var HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  var RING_C = 2 * Math.PI * 32;
+
+  var CATS = [
+    { id: 'cookie',  name: 'Cookie',  kind: 'Ginger',    dob: '2023-04-24' },
+    { id: 'truffle', name: 'Truffle', kind: 'Chocolate', dob: '2022-09-13' }
+  ];
+
+  var q = new URLSearchParams(location.search);
+  var TODAY_OVERRIDE = q.get('today');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(TODAY_OVERRIDE || '')) TODAY_OVERRIDE = null;
+  var TODAY = TODAY_OVERRIDE;
+
+  function $(sel){ return document.querySelector(sel); }
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  function dayKey(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parseKey(k){ var p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); }
+  function shiftKey(k, n){ var d = parseKey(k); d.setDate(d.getDate() + n); return dayKey(d); }
+  function nowDate(){ return TODAY ? parseKey(TODAY) : new Date(); }
+  function currentKey(){ return TODAY || dayKey(new Date()); }
+  function catById(id){ for(var i = 0; i < CATS.length; i++) if(CATS[i].id === id) return CATS[i]; return null; }
+  function dayLabel(k){
+    return parseKey(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  function ageLabel(dobKey, now){
+    var b = parseKey(dobKey);
+    var m = (now.getFullYear() - b.getFullYear()) * 12 + (now.getMonth() - b.getMonth());
+    if(now.getDate() < b.getDate()) m--;
+    if(m < 0) return '';
+    var y = Math.floor(m / 12), mo = m % 12;
+    if(y === 0) return mo + 'm';
+    return y + 'y' + (mo ? ' ' + mo + 'm' : '');
+  }
+  function prettyTime(hhmm){
+    var p = String(hhmm).split(':').map(Number);
+    var h12 = p[0] % 12 === 0 ? 12 : p[0] % 12;
+    return h12 + ':' + pad2(p[1]) + (p[0] < 12 ? ' AM' : ' PM');
+  }
+  function clockLabel(ts){
+    try {
+      return new Date(ts).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
+    } catch(e){ return ''; }
+  }
+
+  /* ---------- brushing data (pure helpers + persistence) ---------- */
+  function emptyState(){ return { v: 1, log: {} }; }
+
+  function cleanLog(log){
+    var out = {};
+    if(!log || typeof log !== 'object') return out;
+    Object.keys(log).forEach(function(k){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      var day = log[k];
+      if(!day || typeof day !== 'object') return;
+      var o = {};
+      CATS.forEach(function(c){
+        var v = day[c.id];
+        if(v) o[c.id] = (typeof v === 'number' && isFinite(v) && v > 0) ? v : 1;
+      });
+      if(Object.keys(o).length) out[k] = o;
+    });
+    return out;
+  }
+
+  function loadState(){
+    try {
+      var raw = localStorage.getItem(STORAGE);
+      if(!raw) return emptyState();
+      var o = JSON.parse(raw);
+      if(!o || o.v !== 1) return emptyState();
+      return { v: 1, log: cleanLog(o.log) };
+    } catch(e){ return emptyState(); }
+  }
+  function saveState(){ try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch(e){} }
+
+  // mark / unmark one cat for one day; returns true when it is now brushed
+  function setBrushed(log, catId, day, ts){
+    var dayObj = log[day] || (log[day] = {});
+    if(dayObj[catId]){
+      delete dayObj[catId];
+      if(!Object.keys(dayObj).length) delete log[day];
+      return false;
+    }
+    dayObj[catId] = ts;
+    return true;
+  }
+  function brushedOn(log, catId, day){ return !!(log[day] && log[day][catId]); }
+  function bothDone(log, day){ return !!(log[day] && log[day].cookie && log[day].truffle); }
+  function doneCount(log, day){
+    var d = log[day]; if(!d) return 0;
+    var n = 0;
+    CATS.forEach(function(c){ if(d[c.id]) n++; });
+    return n;
+  }
+  // consecutive days where BOTH cats were brushed; today only counts once both are done
+  function streakOf(log, todayKey){
+    var k = todayKey;
+    if(!bothDone(log, k)) k = shiftKey(k, -1);
+    var n = 0;
+    while(bothDone(log, k)){ n++; k = shiftKey(k, -1); }
+    return n;
+  }
+  function lastLabel(log, catId, todayKey){
+    var v = log[todayKey] && log[todayKey][catId];
+    if(v){
+      return 'Brushed today' + (typeof v === 'number' && v > 1e11 ? ' at ' + clockLabel(v) : '') + ' ✓';
+    }
+    for(var i = 1; i <= 90; i++){
+      var k = shiftKey(todayKey, -i);
+      if(log[k] && log[k][catId]){
+        return i === 1 ? 'Last brushed yesterday' : 'Last brushed ' + i + ' days ago';
+      }
+    }
+    return 'No brushes logged yet';
+  }
+  function last14(todayKey){
+    var a = [];
+    for(var i = 13; i >= 0; i--) a.push(shiftKey(todayKey, -i));
+    return a;
+  }
+
+  var state = loadState();
+
+  /* ---------- cat art ---------- */
+  function catSvg(kind){
+    var p = kind === 'cookie'
+      ? { bg: '#ffe8cc', fur: '#f5a35c', ear: '#f7b8a0', stripe: '#c96f2e' }
+      : { bg: '#ecdcce', fur: '#a87451', ear: '#d9a48c', stripe: '#6f4429' };
+    return '' +
+      '<svg viewBox="0 0 96 96" aria-hidden="true">' +
+        '<rect x="2" y="2" width="92" height="92" rx="26" fill="' + p.bg + '" stroke="#2a2119" stroke-width="3"/>' +
+        '<path d="M24 42 L18 16 L46 28 Z" fill="' + p.fur + '" stroke="#2a2119" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M72 42 L78 16 L50 28 Z" fill="' + p.fur + '" stroke="#2a2119" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M28 34 L25 22 L37 28 Z" fill="' + p.ear + '"/>' +
+        '<path d="M68 34 L71 22 L59 28 Z" fill="' + p.ear + '"/>' +
+        '<ellipse cx="48" cy="54" rx="34" ry="29" fill="' + p.fur + '" stroke="#2a2119" stroke-width="3"/>' +
+        '<path d="M48 29 v9 M40 31 l2 7 M56 31 l-2 7" fill="none" stroke="' + p.stripe + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M32 54 q5 -6 10 0 M54 54 q5 -6 10 0" fill="none" stroke="#2a2119" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M45 64 h6 l-3 4 z" fill="#e8786a" stroke="#2a2119" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M48 68 q-4 6 -8 3 M48 68 q4 6 8 3" fill="none" stroke="#2a2119" stroke-width="2.5" stroke-linecap="round"/>' +
+        '<path d="M25 62 l-10 -2 M25 68 l-10 2 M71 62 l10 -2 M71 68 l10 2" fill="none" stroke="#2a2119" stroke-width="2" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  function buildCatCards(){
+    var html = CATS.map(function(c){
+      return '' +
+        '<section class="card cat" id="cat-' + c.id + '" data-cat="' + c.id + '">' +
+          '<div class="cat-top">' +
+            '<div class="cat-avatar">' + catSvg(c.id) + '</div>' +
+            '<div class="cat-id">' +
+              '<h2 class="cat-name">' + c.name + '</h2>' +
+              '<p class="cat-meta">' + c.kind + ' · ' + ageLabel(c.dob, nowDate()) + '</p>' +
+            '</div>' +
+            '<button class="brush" id="btn-' + c.id + '" type="button" aria-pressed="false"></button>' +
+          '</div>' +
+          '<div class="cat-foot">' +
+            '<p class="cat-status" id="status-' + c.id + '"></p>' +
+            '<div class="dots" id="dots-' + c.id + '" role="img"></div>' +
+          '</div>' +
+        '</section>';
+    }).join('');
+    $('#catCards').innerHTML = html;
+    CATS.forEach(function(c){
+      document.getElementById('btn-' + c.id).addEventListener('click', function(){ toggleCat(c.id); });
+    });
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2300);
+  }
+
+  /* ---------- actions ---------- */
+  function toggleCat(catId){
+    var tk = currentKey();
+    var nowOn = setBrushed(state.log, catId, tk, Date.now());
+    saveState();
+    render();
+    var name = catById(catId).name;
+    toast(nowOn ? (name + ' brushed ✓') : (name + ' unmarked for today'));
+  }
+
+  function clearHistory(){
+    if(!window.confirm('Clear all brushing history on this phone?')) return;
+    state = emptyState();
+    saveState();
+    render();
+    toast('History cleared');
+  }
+
+  /* ---------- render ---------- */
+  function render(){
+    var tk = currentKey();
+    var log = state.log;
+    var done = doneCount(log, tk);
+
+    $('#todayDate').textContent = dayLabel(tk);
+    $('#todayState').textContent = done === 2 ? 'Both brushed today 🎉' : (done + ' of 2 brushed');
+    $('#todaySub').textContent = done === 2
+      ? 'All done — see you tomorrow.'
+      : done === 1 ? 'One cat still waiting for a brush.' : 'Neither cat has been brushed yet today.';
+
+    var off = RING_C * (1 - done / 2);
+    var fg = $('#ringFg');
+    fg.setAttribute('stroke-dashoffset', off.toFixed(2));
+    $('#ringWrap').classList.toggle('full', done === 2);
+    $('#ringTxt').textContent = done + '/2';
+
+    var n = streakOf(log, tk);
+    var chip = $('#streakChip');
+    chip.textContent = n > 0 ? ('🔥 ' + n + '-day streak') : '🔥 Start a streak';
+    chip.classList.toggle('dim', n === 0);
+    chip.title = n === 0
+      ? 'Brush both cats today to start a streak'
+      : (bothDone(log, tk) ? 'Both brushed today — streak alive' : 'Brush both today to keep the streak going');
+
+    CATS.forEach(function(c){
+      var card = document.getElementById('cat-' + c.id);
+      var on = brushedOn(log, c.id, tk);
+      var btn = document.getElementById('btn-' + c.id);
+      card.classList.toggle('done', on);
+      btn.textContent = on ? 'Brushed ✓' : 'Brush';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', (on ? 'Undo brushed today for ' : 'Mark ') + c.name + ' brushed today');
+      document.getElementById('status-' + c.id).textContent = lastLabel(log, c.id, tk);
+
+      var dotsEl = document.getElementById('dots-' + c.id);
+      dotsEl.innerHTML = last14(tk).map(function(k){
+        var dotOn = brushedOn(log, c.id, k);
+        var wd = parseKey(k).toLocaleDateString('en-US', { weekday: 'narrow' });
+        var isToday = k === tk;
+        return '<span class="dw' + (isToday ? ' today' : '') + '">' +
+          '<span class="dot' + (dotOn ? ' on' : '') + (isToday ? ' is-today' : '') + '" title="' + k + (dotOn ? ' · brushed' : '') + '"></span>' +
+          '<span class="dow" aria-hidden="true">' + wd + '</span>' +
+        '</span>';
+      }).join('');
+      dotsEl.setAttribute('aria-label', c.name + ' — last 14 days' + (on ? ', brushed today' : ''));
+    });
+  }
+
+  /* ---------- daily reminder (Web Push) ---------- */
+  // The phone asks the browser for a push subscription, then shows a one-line
+  // code holding that subscription + the chosen time. Paste the code to Jarvis
+  // once: a small job on the PC then sends the daily push, so the nudge fires
+  // even when this page is closed.
+  function remindTime(){
+    var t = '';
+    try { t = localStorage.getItem(TIME_KEY) || ''; } catch(e){}
+    return HHMM.test(t) ? t : '20:00';
+  }
+  function b64ToU8(s){
+    var pad = '='.repeat((4 - s.length % 4) % 4);
+    var bin = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function buildCode(sub){
+    if(!sub) return '';
+    var tz = 'Asia/Bangkok';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch(e){}
+    var j = (typeof sub.toJSON === 'function') ? sub.toJSON() : sub;
+    var code = JSON.stringify({
+      v: 1, endpoint: j.endpoint, keys: j.keys,
+      time: remindTime(), tz: tz, ts: Date.now()
+    });
+    window.__reminderCode = code;
+    return code;
+  }
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return false; });
+    }
+    return Promise.resolve(false);
+  }
+
+  function initReminder(){
+    var card = $('#notifCard'), btn = $('#notifBtn'), timeEl = $('#notifTime'),
+        ttl = $('#notifTitle'), subLine = $('#notifSub'),
+        codeWrap = $('#notifCodeWrap'), copyBtn = $('#notifCopy');
+    if(!card || !btn || !timeEl) return;
+    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+
+    var sub = null;
+    card.hidden = false;
+    timeEl.value = remindTime();
+
+    function paint(on){
+      card.classList.toggle('on', !!on);
+      ttl.textContent = on ? 'Daily reminder on' : 'Daily reminder';
+      subLine.textContent = on
+        ? ('Nudge at ' + prettyTime(remindTime()) + ' every day on this phone. Change the time and copy the code again if you move it.')
+        : 'One nudge a day on this phone. Tap Turn on, then allow notifications.';
+      btn.textContent = on ? 'On ✓' : 'Turn on';
+      btn.disabled = !!on;
+      if(codeWrap) codeWrap.hidden = !on;
+    }
+
+    timeEl.addEventListener('change', function(){
+      var v = timeEl.value;
+      if(!HHMM.test(v)){ timeEl.value = remindTime(); return; }
+      try { localStorage.setItem(TIME_KEY, v); } catch(e){}
+      paint(!!sub);
+      if(sub){ buildCode(sub); toast('Reminder moved to ' + prettyTime(v) + ' — copy the code again'); }
+    });
+
+    if(copyBtn){
+      copyBtn.addEventListener('click', function(){
+        if(!sub){ toast('Turn the reminder on first'); return; }
+        var code = buildCode(sub);
+        copyText(code).then(function(ok){
+          if(ok){
+            toast('Code copied — paste it to Jarvis on Telegram');
+          } else {
+            window.prompt('Copy this code and send it to Jarvis on Telegram:', code);
+          }
+        });
+      });
+    }
+
+    btn.addEventListener('click', function(){
+      btn.disabled = true;
+      btn.textContent = '…';
+      (async function(){
+        try {
+          if(Notification.permission !== 'granted'){
+            var perm = await Notification.requestPermission();
+            if(perm !== 'granted'){
+              paint(false);
+              toast('Notifications blocked — allow them for this site in Chrome');
+              return;
+            }
+          }
+          var reg = await navigator.serviceWorker.register('sw.js');
+          await navigator.serviceWorker.ready;
+          var s = await reg.pushManager.getSubscription();
+          if(!s){
+            s = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: b64ToU8(VAPID_PUBLIC)
+            });
+          }
+          sub = s;
+          buildCode(s);
+          paint(true);
+          toast('Reminder on — tap Copy reminder code');
+        } catch(err){
+          paint(false);
+          toast('Could not turn reminders on: ' + ((err && err.message) || 'unknown error'));
+        }
+      })();
+    });
+
+    (async function(){
+      try {
+        var reg = await navigator.serviceWorker.register('sw.js');
+        var s = await reg.pushManager.getSubscription();
+        if(s){ sub = s; paint(true); buildCode(s); }
+      } catch(e){}
+    })();
+  }
+
+  /* ---------- boot ---------- */
+  function seedDemo(){
+    var tk = currentKey();
+    var log = {};
+    var both = [1, 2, 3, 4, 6, 7, 9, 10];       // days ago, both brushed
+    both.forEach(function(off){
+      var k = shiftKey(tk, -off);
+      log[k] = { cookie: 1, truffle: 1 };
+    });
+    var cookieOnly = [8];
+    cookieOnly.forEach(function(off){
+      var k = shiftKey(tk, -off);
+      log[k] = { cookie: 1 };
+    });
+    log[tk] = { cookie: Date.now() - 1900000 };
+    state = { v: 1, log: log };
+    saveState();
+  }
+
+  buildCatCards();
+  if(q.get('seed') === 'demo') seedDemo();
+  initReminder();
+  render();
+  var clearBtn = $('#clearBtn');
+  if(clearBtn) clearBtn.addEventListener('click', clearHistory);
+
+  /* ---------- test hooks (invisible to the user) ---------- */
+  function runSelfTest(){
+    var checks = 0, fails = [];
+    function ok(cond, name){ checks++; if(!cond) fails.push(name); }
+
+    // date + age helpers
+    ok(dayKey(new Date(2026, 11, 27, 15, 30)) === '2026-12-27', 'dayKey format');
+    ok(dayKey(parseKey('2026-12-27')) === '2026-12-27', 'parseKey roundtrip');
+    ok(shiftKey('2026-12-31', 1) === '2027-01-01', 'shiftKey year roll');
+    ok(shiftKey('2026-03-01', -1) === '2026-02-28', 'shiftKey month roll');
+    ok(shiftKey('2026-12-27', -1) === '2026-12-26', 'shiftKey back one');
+    ok(parseKey('2026-12-27').getDay() === 0, '2026-12-27 is Sunday');
+    ok(ageLabel('2023-04-24', new Date(2026, 11, 27)) === '3y 8m', 'Cookie age');
+    ok(ageLabel('2022-09-13', new Date(2026, 11, 27)) === '4y 3m', 'Truffle age');
+    ok(ageLabel('2026-12-01', new Date(2026, 11, 27)) === '0m', 'age newborn month');
+    ok(prettyTime('20:00') === '8:00 PM', 'prettyTime 20:00');
+    ok(prettyTime('00:05') === '12:05 AM', 'prettyTime midnight');
+    ok(prettyTime('09:30') === '9:30 AM', 'prettyTime morning');
+
+    // brushing logic
+    var tk = '2026-12-27';
+    ok(bothDone({ '2026-12-26': { cookie: 1, truffle: 1 } }, '2026-12-26') === true, 'bothDone true');
+    ok(bothDone({ '2026-12-26': { cookie: 1 } }, '2026-12-26') === false, 'bothDone half');
+    ok(bothDone({}, '2026-12-26') === false, 'bothDone empty');
+    ok(doneCount({ '2026-12-26': { cookie: 1 } }, '2026-12-26') === 1, 'doneCount 1');
+    ok(doneCount({}, '2026-12-26') === 0, 'doneCount 0');
+    ok(streakOf({}, tk) === 0, 'streak empty');
+    var logA = {};
+    logA['2026-12-26'] = { cookie: 1, truffle: 1 };
+    logA['2026-12-25'] = { cookie: 1, truffle: 1 };
+    ok(streakOf(logA, tk) === 2, 'streak anchor yesterday when today pending');
+    logA['2026-12-27'] = { cookie: 1 };
+    ok(streakOf(logA, tk) === 2, 'streak ignores half today');
+    logA['2026-12-27'].truffle = 1;
+    ok(streakOf(logA, tk) === 3, 'streak counts today when both done');
+    ok(streakOf({ '2026-12-24': { cookie: 1, truffle: 1 }, '2026-12-22': { cookie: 1, truffle: 1 } }, '2026-12-25') === 1, 'streak stops at gap');
+    ok(streakOf({ '2026-12-22': { cookie: 1, truffle: 1 } }, '2026-12-25') === 0, 'streak broken when yesterday gap');
+    ok(streakOf({ '2026-12-27': { cookie: 1, truffle: 1 } }, '2026-12-27') === 1, 'streak starts today');
+    ok(streakOf({ '2026-11-30': { cookie: 1, truffle: 1 }, '2026-12-01': { cookie: 1, truffle: 1 } }, '2026-12-01') === 2, 'streak across month');
+
+    var logB = {};
+    ok(setBrushed(logB, 'cookie', '2026-12-27', 12345) === true, 'setBrushed on');
+    ok(logB['2026-12-27'].cookie === 12345, 'setBrushed stores ts');
+    ok(setBrushed(logB, 'cookie', '2026-12-27', 67890) === false, 'setBrushed toggles off');
+    ok(!logB['2026-12-27'], 'setBrushed drops empty day');
+
+    ok(lastLabel({}, 'cookie', tk) === 'No brushes logged yet', 'last never');
+    ok(lastLabel({ '2026-12-26': { cookie: 1 } }, 'cookie', tk) === 'Last brushed yesterday', 'last yesterday');
+    ok(lastLabel({ '2026-12-20': { cookie: 1 } }, 'cookie', tk) === 'Last brushed 7 days ago', 'last 7 days');
+    ok(lastLabel({ '2026-12-27': { cookie: 1700000000000 } }, 'cookie', tk).indexOf('Brushed today at ') === 0, 'last today clock');
+    ok(lastLabel({ '2026-12-27': { cookie: 1700000000000 } }, 'truffle', tk) === 'No brushes logged yet', 'last is per cat');
+
+    ok(last14('2026-12-27').length === 14, 'last14 length');
+    ok(last14('2026-12-27')[0] === '2026-12-14', 'last14 first');
+    ok(last14('2026-12-27')[13] === '2026-12-27', 'last14 last');
+
+    var cleaned = cleanLog({
+      '2026-12-27': { cookie: 5, truffle: 0 },
+      'nope': { cookie: 1 },
+      '2026-12-26': 'bad'
+    });
+    ok(Object.keys(cleaned).length === 1, 'cleanLog keeps valid days');
+    ok(cleaned['2026-12-27'].cookie === 5 && cleaned['2026-12-27'].truffle === undefined, 'cleanLog normalises values');
+    ok(Object.keys(cleanLog(null)).length === 0, 'cleanLog null');
+
+    // DOM behaviour against fixed fixtures
+    var savedState = state;
+    var savedToday = TODAY;
+    try { localStorage.removeItem(STORAGE); } catch(e){}
+    state = { v: 1, log: {
+      '2026-12-26': { cookie: 111, truffle: 111 },
+      '2026-12-25': { cookie: 111, truffle: 111 },
+      '2026-12-27': { cookie: 1700000000000 }
+    } };
+    TODAY = '2026-12-27';
+    render();
+
+    ok($('#todayDate').textContent === 'Sunday 27 December', 'dom date label');
+    ok($('#todayState').textContent === '1 of 2 brushed', 'dom state 1 of 2');
+    ok($('#ringTxt').textContent === '1/2', 'dom ring text');
+    ok(Math.abs(parseFloat($('#ringFg').getAttribute('stroke-dashoffset')) - RING_C / 2) < 0.05, 'dom ring offset half');
+    ok($('#streakChip').textContent === '🔥 2-day streak', 'dom streak pending today');
+    ok($('#btn-cookie').textContent === 'Brushed ✓', 'dom cookie button done');
+    ok($('#btn-cookie').getAttribute('aria-pressed') === 'true', 'dom cookie aria pressed');
+    ok($('#btn-truffle').textContent === 'Brush', 'dom truffle button todo');
+    ok($('#status-truffle').textContent === 'Last brushed yesterday', 'dom truffle status');
+    ok($('#status-cookie').textContent === 'Brushed today at ' + clockLabel(1700000000000) + ' ✓', 'dom cookie status');
+    ok($('#cat-cookie').classList.contains('done'), 'dom cookie card done');
+    ok(!$('#cat-truffle').classList.contains('done'), 'dom truffle card not done');
+    ok(document.querySelectorAll('#dots-cookie .dot').length === 14, 'dom 14 dots');
+    ok(document.querySelectorAll('#dots-cookie .dot.on').length === 3, 'dom cookie brushed dots 3');
+    ok(document.querySelectorAll('#dots-truffle .dot.on').length === 2, 'dom truffle brushed dots 2');
+    ok(document.querySelectorAll('#dots-cookie .dot.is-today').length === 1, 'dom one today dot');
+    ok($('#cat-cookie .cat-meta').textContent === 'Ginger · 3y 8m', 'dom cookie age');
+    ok($('#cat-truffle .cat-meta').textContent === 'Chocolate · 4y 3m', 'dom truffle age');
+
+    $('#btn-truffle').click();
+    ok($('#todayState').textContent === 'Both brushed today 🎉', 'dom both after click');
+    ok($('#ringTxt').textContent === '2/2', 'dom ring full');
+    ok($('#ringWrap').classList.contains('full'), 'dom ring full class');
+    ok($('#streakChip').textContent === '🔥 3-day streak', 'dom streak after click');
+    ok($('#btn-truffle').textContent === 'Brushed ✓', 'dom truffle button after click');
+    ok(state.log['2026-12-27'].truffle > 1e11, 'click stamps real time');
+    ok(JSON.parse(localStorage.getItem(STORAGE)).log['2026-12-26'].cookie === 111, 'click persists log');
+    ok($('#toast').classList.contains('show') && $('#toast').textContent === 'Truffle brushed ✓', 'toast after click');
+
+    $('#btn-truffle').click();
+    ok($('#todayState').textContent === '1 of 2 brushed', 'dom undo back');
+    ok($('#streakChip').textContent === '🔥 2-day streak', 'dom streak after undo');
+    ok(!state.log['2026-12-27'].truffle, 'undo removes truffle');
+    ok(!!state.log['2026-12-27'].cookie, 'undo keeps cookie');
+    ok($('#toast').textContent === 'Truffle unmarked for today', 'toast after undo');
+
+    // empty-day view
+    state = emptyState();
+    render();
+    ok($('#todayState').textContent === '0 of 2 brushed', 'dom empty state');
+    ok($('#streakChip').textContent === '🔥 Start a streak', 'dom empty streak text');
+    ok($('#streakChip').classList.contains('dim'), 'dom empty streak dim');
+    ok($('#ringTxt').textContent === '0/2', 'dom empty ring');
+    ok($('#btn-cookie').textContent === 'Brush', 'dom empty cookie button');
+    ok($('#status-cookie').textContent === 'No brushes logged yet', 'dom empty status');
+
+    // restore
+    state = savedState;
+    TODAY = savedToday;
+    try {
+      if(savedState && Object.keys(savedState.log || {}).length){
+        localStorage.setItem(STORAGE, JSON.stringify(savedState));
+      } else {
+        localStorage.removeItem(STORAGE);
+      }
+    } catch(e){}
+    render();
+
+    var out = $('#selftest');
+    out.hidden = false;
+    out.className = fails.length ? 'fail' : '';
+    out.textContent = fails.length
+      ? ('SELFTEST FAIL ' + fails.length + '/' + checks + '\n' + fails.join('\n'))
+      : ('SELFTEST PASS ' + checks + '/' + checks);
+  }
+
+  var selftestParam = q.get('selftest');
+  if(selftestParam !== null) runSelfTest();
+})();
+</script>
+</body>
+</html>
