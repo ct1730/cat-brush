@@ -19,6 +19,20 @@ A tiny one-page app that reminds me to brush **Cookie** and **Truffle** once a d
 The code carries the phone's push subscription + time; the PC side (`cat-brush-push/`,
 Windows Task Scheduler task `CatBrushReminder`) sends the push daily.
 
+## Sender (`cat-brush-push/`, PC side)
+
+```bash
+node remind.js --add '<paste code>'   # save/update a phone
+node remind.js --status               # devices, local time, last sent day
+node remind.js --send-now             # send a test reminder now
+node remind.js --dry-run              # show what would go out
+node remind.js --remove <tail>        # forget a device
+node remind.js                        # normal poll (task runs this every 15 min)
+```
+
+The poll compares device-local time in the code's `tz`; it sends once per day at the
+chosen time (or up to 4h late if the PC was off), then remembers the day.
+
 ## Files
 
 - `index.html` — the whole app (self-contained)
